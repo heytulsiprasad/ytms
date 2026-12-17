@@ -106,6 +106,27 @@ always shows scroll bars (a mouse is plugged in), a page that only just fits oth
 end: each time its width, and so its height, changes. The app hangs at 100% CPU in SwiftUI's layout, with
 `ScrollViewCommitMutation` and `LazySubviewPlacements` in the stack. It isn't laziness: a plain stack did it as often.
 
+## Speed
+
+Opening a list of songs builds the twenty or so rows that show, so what a row is made of is what people wait for.
+
+- **A row builds only what shows.** A control at `opacity(0)` costs as much as one people see, and a `Menu` is an AppKit
+  button: `SongTableRow` makes its "…" once the pointer has been over the row. Think twice before a row gets another
+  control, menu or badge.
+- **A feature costs nothing until it's used.** No file read, request or sorting at launch or as a page opens for a view
+  nobody has picked: Most liked reads its saved counts when it's picked.
+- **One change updates one thing.** Adding a song changes the list in memory; it doesn't load the library again.
+- **Work over the whole library** (sets of IDs, groups, the search list) is done when the library changes and kept, as
+  `LibraryIndex` does, not in a `body` or on each key typed.
+- **Measure against main before naming a cause.** The same kind of build for both (debug or release), the same window
+  size, signed in (signed out, pages are empty and fast), the same steps through the harness's `ui`, and the builds
+  in turn, at least twice each. Then take the suspect out and measure again: a function high in a sample is a hint, not
+  a cause. The PR has the numbers. An off-screen test is fine for building views, not for animations.
+- **Don't measure, or hand over, an app driven through Accessibility.** SwiftUI then keeps an accessibility tree, and
+  pages switch up to three times slower until it's relaunched.
+- **Launch only builds `package.sh` signed.** A copy signed again ad hoc (`codesign --sign -`) makes macOS ask for the
+  Keychain password at every launch.
+
 ## Swift 6 strict concurrency
 
 Swift 6 language mode. Don't capture a mutable `var` in a `@Sendable`/`Task` closure (snapshot to a

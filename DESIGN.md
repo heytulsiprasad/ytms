@@ -13,7 +13,7 @@ right.
 2. **Build it** from the parts below.
 3. **Check it** against the approved board and the checklist at the end.
 4. **Show it.** The PR has before and after pictures of every page it changes, at the same window size. One PR does one
-   thing: a feature that can be turned down on its own has a PR of its own.
+   thing: a feature that can be turned down on its own, or that needs a private API, has a PR of its own.
 
 ## It should look like it came with the Mac
 
@@ -53,7 +53,9 @@ right.
 
 ## Behaviour
 
-- **At once.** Like, Subscribe, Save and Remove show straight away and go back if YouTube refuses.
+- **At once.** Like, Subscribe, Save and Remove show straight away and go back if YouTube refuses. Try the awkward
+  orders too: Undo before YouTube has answered, a refusal after Undo, and a list asked for before the change that
+  arrives after it. The page, its button and the library agree at the end of each.
 - **Undo, not "Are you sure?".** What a person changes in their library shows a banner with Undo
   (`PlaylistChangeBanner`, ⌘Z). Ask first only for what can't be undone, such as deleting a playlist.
 - **Every action has a place people can see.** A context menu repeats actions, it's never the only way to one. A song
@@ -63,6 +65,8 @@ right.
 - **Nothing moves under the person**: results that come in late don't push what's being read, and clearing a field
   doesn't leave the page.
 - **Remember choices about the view** (a sort, a grouping) between visits.
+- **What's new starts off.** A grouping, sort or filter added to a page people know changes nothing until they pick it,
+  and a feature never changes what another page lists: History shows every play, also once search reads it.
 - **Every request is paid for.** A page doesn't ask YouTube once per row. If a feature must, it's started by the person,
   a few at a time, cached, and stops when they leave.
 
@@ -111,5 +115,6 @@ Look at the running app, not only the code:
 - [ ] macOS 15's fallback, where it uses anything newer.
 - [ ] A library with thousands of songs, hundreds of subscriptions and playlists of hundreds: badges, requests and
       scrolling all change with it.
+- [ ] No page opens or scrolls slower than on main, measured (`AGENTS.md`, Speed).
 - [ ] What older versions saved still shows (`AGENTS.md`).
 - [ ] No private data in pictures that go in public: no own playlists, account name or avatar.
