@@ -10,7 +10,8 @@ where SwiftUI can't), **no third-party dependencies**. Deployment target is **ma
 an app for Apple silicon and one for Intel (`package.sh --intel`); it's designed for macOS 26. A macOS 26 API
 goes behind `if #available(macOS 26, *)` with a macOS 15 fallback (Style.swift's `glassCircle()`), or gets one
 path for both (`observeChanges` for `Observations`, `SignInWebView` for `WebView`). `PLAN.md` is the plan
-and roadmap, `DESIGN.md` how the app looks and behaves; the clickable design is the canvas linked in both.
+and roadmap, `DESIGN.md` how the app looks and behaves, `PERFORMANCE.md` how it stays fast; the clickable design is the
+canvas linked in the first two.
 
 `../ytm-rs` (GPL-3.0) is a **protocol reference only**: reuse facts (endpoints, headers, client
 ids, itags), never translate its code.
@@ -108,24 +109,9 @@ end: each time its width, and so its height, changes. The app hangs at 100% CPU 
 
 ## Speed
 
-Opening a list of songs builds the twenty or so rows that show, so what a row is made of is what people wait for.
-
-- **A row builds only what shows.** A control at `opacity(0)` costs as much as one people see, and a `Menu` is an AppKit
-  button: `SongTableRow` makes its "…" once the pointer has been over the row. Think twice before a row gets another
-  control, menu or badge.
-- **A feature costs nothing until it's used.** No file read, request or sorting at launch or as a page opens for a view
-  nobody has picked: Most liked reads its saved counts when it's picked.
-- **One change updates one thing.** Adding a song changes the list in memory; it doesn't load the library again.
-- **Work over the whole library** (sets of IDs, groups, the search list) is done when the library changes and kept, as
-  `LibraryIndex` does, not in a `body` or on each key typed.
-- **Measure against main before naming a cause.** The same kind of build for both (debug or release), the same window
-  size, signed in (signed out, pages are empty and fast), the same steps through the harness's `ui`, and the builds
-  in turn, at least twice each. Then take the suspect out and measure again: a function high in a sample is a hint, not
-  a cause. The PR has the numbers. An off-screen test is fine for building views, not for animations.
-- **Don't measure, or hand over, an app driven through Accessibility.** SwiftUI then keeps an accessibility tree, and
-  pages switch up to three times slower until it's relaunched.
-- **Launch only builds `package.sh` signed.** A copy signed again ad hoc (`codesign --sign -`) makes macOS ask for the
-  Keychain password at every launch.
+Read `PERFORMANCE.md` before changing a list, a row, a card or anything that runs at launch, and before saying why
+something is slow: what to catch by reading, how to measure against main (`scripts/measure-pages.py`), and what makes
+the numbers wrong. Only launch builds that `package.sh` signed: any other makes macOS ask for the Keychain password.
 
 ## Swift 6 strict concurrency
 

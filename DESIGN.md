@@ -7,12 +7,20 @@ right.
 
 ## How a design change happens
 
-1. **Draw it first.** New UI, or a new layout for what's there, goes on the canvas (contributors: pictures in an issue)
+1. **Read Apple's guidelines for it.** Before drawing a new feature, read the
+   [Human Interface Guidelines](https://developer.apple.com/design/human-interface-guidelines/designing-for-macos) for
+   the Mac and for each part it uses: menus, context menus, search fields, undo and redo, popovers, drag and drop.
+   Agents can read a page's text as JSON, its name last:
+   `https://developer.apple.com/tutorials/data/design/human-interface-guidelines/context-menus.json`.
+   Then walk through it as a person would: where they find it, what shows at once, how they undo it or go back, and the
+   same from the keyboard. Where this file says something else, this file is right; where it says nothing, Apple is.
+2. **Draw it.** New UI, or a new layout for what's there, goes on the canvas (contributors: pictures in an issue)
    and is approved before it's built. Alternatives are boards side by side, with one recommended. A bug fix (a broken
    control, a wrong cover) goes straight into the app.
-2. **Build it** from the parts below.
-3. **Check it** against the approved board and the checklist at the end.
-4. **Show it.** The PR has before and after pictures of every page it changes, at the same window size. One PR does one
+3. **Build it** from the parts below.
+4. **Check it** against the approved board and the checklist at the end.
+5. **Show it.** The PR has before and after pictures of every page it changes, at the same window size, and for a new
+   feature the guidelines it went by, with anything it does differently and why. One PR does one
    thing: a feature that can be turned down on its own, or that needs a private API, has a PR of its own.
 
 ## It should look like it came with the Mac
@@ -108,6 +116,7 @@ The title bar has rules of its own: `AGENTS.md`, Title bar.
 Look at the running app, not only the code:
 
 - [ ] It matches the approved board, and every page it touches has a before and an after.
+- [ ] A new feature follows Apple's guidelines for each part it uses, or the PR says why not.
 - [ ] Light and dark; with Liquid Glass off.
 - [ ] The narrowest window and a very wide one. Long names, and scripts that aren't Latin.
 - [ ] Scroll bars always shown (`-AppleShowScrollBars Always`) and only while scrolling; a mouse wheel and a trackpad.
@@ -115,6 +124,6 @@ Look at the running app, not only the code:
 - [ ] macOS 15's fallback, where it uses anything newer.
 - [ ] A library with thousands of songs, hundreds of subscriptions and playlists of hundreds: badges, requests and
       scrolling all change with it.
-- [ ] No page opens or scrolls slower than on main, measured (`AGENTS.md`, Speed).
+- [ ] No page opens or scrolls slower than on main, measured (`PERFORMANCE.md`).
 - [ ] What older versions saved still shows (`AGENTS.md`).
 - [ ] No private data in pictures that go in public: no own playlists, account name or avatar.
