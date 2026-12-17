@@ -26,6 +26,18 @@ struct DownloadIndex: Codable, Equatable, Sendable {
         for song in gone { removeSong(song.videoID) }
     }
 
+    /// Who the songs among `tracks` saved with a wrong artist are really by.
+    mutating func repairArtists(from tracks: [Track]) {
+        for track in tracks where songs[track.videoID]?.hasWrongArtist == true && !track.artists.isEmpty {
+            let right = DownloadedSong(track)
+            songs[track.videoID]?.artist = right.artist
+            songs[track.videoID]?.artists = right.artists
+            for n in items.indices where items[n].kind == .song && items[n].id == track.videoID {
+                items[n].subtitle = right.artist
+            }
+        }
+    }
+
     /// The saved index; empty when there's none. One that can't be read (a newer ytms's, say) is kept beside it as
     /// downloads.unreadable.json, as the next save writes over it.
     static func read(from url: URL) -> DownloadIndex {

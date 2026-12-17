@@ -270,7 +270,17 @@ final class Downloads {
         }
     }
 
-    /// A playlist's songs, every page, as its page loads them.
+    /// Asks who songs saved with a wrong artist are by: once, a request for each row that has some. Their files keep
+    /// the names they have.
+    func repairArtists() async {
+        for item in index.items where item.videoIDs.contains(where: { index.songs[$0]?.hasWrongArtist == true }) {
+            let tracks = item.kind == .song ? try? await ytm.radio(videoID: item.id).tracks   // the song itself first
+                : try? await Self.tracks(of: item.id)
+            if let tracks { index.repairArtists(from: tracks) }
+        }
+    }
+
+    /// An album's or a playlist's songs, every page, as its page loads them.
     private static func tracks(of browseID: String) async throws -> [Track] {
         let first = try await ytm.collection(browseID)
         var tracks = first.tracks, token = first.continuation
