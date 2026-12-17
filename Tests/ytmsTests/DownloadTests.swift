@@ -119,14 +119,13 @@ struct DownloadTests {
             index.items.append(DownloadItem(id: id, kind: .song, title: id, subtitle: index.songs[id]?.artist ?? "",
                                             videoIDs: [id]))
         }
-        index.repairArtists(from: ["a", "b"].map {
-            Track(videoID: $0, title: $0, artists: [BrowseLink(name: "kiskadee", browseID: "UC1"),
-                                                    BrowseLink(name: "Ren Ocean", browseID: "UC2")],
-                  album: nil, duration: 253, thumbnails: [], isExplicit: false)
-        })
+        #expect(index.wrongArtists.map(\.item.id) == ["a"], "a right one isn't asked for")
+        #expect(index.wrongArtists.first?.songs == ["a"])
+        index.setArtists(["a": [BrowseLink(name: "kiskadee", browseID: "UC1"),
+                                BrowseLink(name: "Ren Ocean", browseID: "UC2")]])
         #expect(index.songs["a"]?.artist == "kiskadee, Ren Ocean")
         #expect(index.songs["a"]?.artists?.map(\.browseID) == ["UC1", "UC2"])
-        #expect(index.songs["a"]?.hasWrongArtist == false, "asked for once")
+        #expect(index.wrongArtists.isEmpty, "asked for once")
         #expect(index.items.map(\.subtitle) == ["kiskadee, Ren Ocean", "Marsh"], "a right one stays")
     }
 

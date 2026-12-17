@@ -196,7 +196,7 @@ struct YTMSApp: App {
         await downloads.load()   // first: offline, it's all there is to play
         await account.restore()
         await downloads.refreshPlaylists()
-        await downloads.repairArtists()
+        Task(priority: .utility) { await downloads.repairArtists() }
     }
 
 }
