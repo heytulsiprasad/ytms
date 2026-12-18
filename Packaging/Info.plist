@@ -24,6 +24,10 @@
     <true/>
     <key>LSApplicationCategoryType</key>
     <string>public.app-category.music</string>
+    <key>YTMSJamRelay</key>
+    <string>https://ytms-jam.heytulsiprasad.workers.dev</string>
+    <key>YTMSReleasesRepo</key>
+    <string>heytulsiprasad/ytms</string>
     <key>CFBundleURLTypes</key>
     <array>
         <dict>

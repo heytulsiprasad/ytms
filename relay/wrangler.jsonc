@@ -8,5 +8,5 @@
   "durable_objects": { "bindings": [{ "name": "ROOMS", "class_name": "Room" }] },
   "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Room"] }],
   // What an invite page tells someone without ytms to run.
-  "vars": { "INSTALL_COMMAND": "curl -fsSL https://ytms.kasvith.me/install.sh | sh" }
+  "vars": { "INSTALL_COMMAND": "curl -fsSL https://raw.githubusercontent.com/heytulsiprasad/ytms/main/site/public/install.sh | sh" }
 }
