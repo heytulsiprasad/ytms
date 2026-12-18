@@ -51,8 +51,8 @@ extension Player {
             MPMediaItemPropertyArtist: item.artist,
             MPMediaItemPropertyPlaybackDuration: duration,
             MPNowPlayingInfoPropertyElapsedPlaybackTime: position,
-            MPNowPlayingInfoPropertyPlaybackRate: isPlaying ? Double(sound.speed) : 0,
-            MPNowPlayingInfoPropertyDefaultPlaybackRate: Double(sound.speed),
+            MPNowPlayingInfoPropertyPlaybackRate: isPlaying ? Double(speed) : 0,
+            MPNowPlayingInfoPropertyDefaultPlaybackRate: Double(speed),
             MPNowPlayingInfoPropertyIsLiveStream: isLive   // Control Center shows it live, not a length
         ]
         if let album = item.album { info[MPMediaItemPropertyAlbumTitle] = album }
@@ -64,7 +64,7 @@ extension Player {
         }
         center.nowPlayingInfo = info
         nowPlayingQueue?.publish(.init(songs: queue, index: index, duration: duration, elapsed: position,
-                                       speed: sound.speed, playing: isPlaying, live: isLive, cover: cover),
+                                       speed: speed, playing: isPlaying, live: isLive, cover: cover),
                                  to: center, queueChanged: queueChanged)
         center.playbackState = isPlaying ? .playing : .paused
     }

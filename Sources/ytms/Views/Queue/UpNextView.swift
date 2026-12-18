@@ -6,13 +6,16 @@ import YTMKit
 struct UpNextView: View {
     var close: (() -> Void)?
     @Environment(Player.self) private var player
+    @Environment(JamSession.self) private var jam: JamSession?
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             HStack(alignment: .top, spacing: 8) {
                 VStack(alignment: .leading, spacing: 1) {
                     Text("Up Next").font(.system(size: 15, weight: .bold))
-                    if let source = player.source {
+                    if let jam, jam.isOn {
+                        JamStatusLine(jam: jam)
+                    } else if let source = player.source {
                         Text("Playing from \(source)").font(.callout).foregroundStyle(.secondary).lineLimit(1)
                     }
                 }

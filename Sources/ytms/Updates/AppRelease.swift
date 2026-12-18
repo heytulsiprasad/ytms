@@ -9,7 +9,10 @@ struct AppRelease: Sendable, Equatable {
     var notes: [ReleaseNotes] = []
 
     /// The list, not `releases/latest`: one request brings the notes for every version since this one.
-    private static let releasesURL = URL(string: "https://api.github.com/repos/kasvith/ytms/releases?per_page=20")!
+    private static let releasesURL = URL(string: "https://api.github.com/repos/\(repo)/releases?per_page=20")!
+
+    /// Where releases come from: Info.plist's `YTMSReleasesRepo`, so a fork's build updates from the fork.
+    static let repo = Bundle.main.object(forInfoDictionaryKey: "YTMSReleasesRepo") as? String ?? "kasvith/ytms"
 
     /// What's new since `current`: the notes of every newer version, newest first.
     func notes(since current: String) -> [ReleaseNotes] {

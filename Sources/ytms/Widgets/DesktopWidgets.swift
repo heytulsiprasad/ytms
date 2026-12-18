@@ -27,7 +27,7 @@ enum DesktopWidgets {
                 let liked = account.likedIDs.contains(song.videoID)
                 await account.setLiked(!liked, videoID: song.videoID)
             case .play(let id):
-                if let i = player.queue.firstIndex(where: { $0.id.uuidString == id }) { player.start(i) }
+                if let i = player.queue.firstIndex(where: { $0.id.uuidString == id }) { player.jump(to: i) }
             }
             // The widget reloads as this returns: its snapshot has to say what happened by then. A skip
             // lands at its quick fade's midpoint, or once the song before has loaded: wait, a while at most.

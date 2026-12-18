@@ -9,6 +9,7 @@ struct YTMSApp: App {
     @State private var sleepTimer: SleepTimer
     @State private var discordPresence: DiscordPresence
     @State private var updates: UpdateChecker
+    @State private var jam: JamSession
     @NSApplicationDelegateAdaptor(AppDelegate.self) private var appDelegate
     @Environment(\.openWindow) private var openWindow
     @AppStorage("menuBarExtra") private var showsMenuBarExtra = true
@@ -84,6 +85,9 @@ struct YTMSApp: App {
             account.searches.load(from: database)
         }
         _player = State(initialValue: player)
+        let jam = JamSession(player: player)
+        JamSession.shared = jam
+        _jam = State(initialValue: jam)
         _account = State(initialValue: account)
         _sleepTimer = State(initialValue: SleepTimer(player: player))
         SongNotifications.watch(player)
@@ -104,6 +108,7 @@ struct YTMSApp: App {
                 .environment(player)
                 .environment(account)
                 .environment(downloads)
+                .environment(jam)
                 .tint(accent.tint)
                 // NSApp's appearance reaches every window (Settings, the mini player, the menu bar
                 // item); preferredColorScheme would only reach this one.
@@ -120,7 +125,7 @@ struct YTMSApp: App {
         .windowToolbarStyle(.unified)
         .defaultLaunchBehavior(Self.opensMiniPlayer ? .suppressed : .presented)
         .commands {
-            PlayerCommands(player: player, account: account)
+            PlayerCommands(player: player, account: account, jam: jam)
             SaveToPlaylistCommands(player: player, account: account)
             OpenLinkCommands()
             UpdateCommands(updates: updates)
@@ -132,6 +137,7 @@ struct YTMSApp: App {
                 .environment(player)
                 .environment(account)
                 .environment(downloads)   // SongMenu's, in its Up Next and Track Info
+                .environment(jam)
                 .tint(accent.tint)
                 .onAppear(perform: wireUp)
                 .onChange(of: account.recentlyPlayedScope, initial: true, scopeRecentlyPlayed)
@@ -179,6 +185,10 @@ struct YTMSApp: App {
         appDelegate.account = account
         appDelegate.updates = updates
         appDelegate.openWindow = openWindow
+        if let code = JamSession.pendingCode {   // the link that opened ytms
+            JamSession.pendingCode = nil
+            jam.join(code)
+        }
         #if DEBUG
         DevHarness.start(player: player, account: account)
         #endif

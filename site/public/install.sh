@@ -8,7 +8,7 @@
 # `xattr` step. Run it again to update. Set YTMS_DEST to install somewhere other than /Applications.
 set -eu
 
-repo=https://github.com/kasvith/ytms
+repo=https://github.com/heytulsiprasad/ytms
 
 fail() {
     printf 'ytms: %s\n' "$1" >&2

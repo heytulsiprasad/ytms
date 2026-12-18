@@ -29,7 +29,7 @@ struct UpcomingList: View {
                             .padding(EdgeInsets(top: 4, leading: 6, bottom: 2, trailing: 6))
                         LazyVStack(spacing: 0) {
                             ForEach(previous, id: \.element.id) { i, item in
-                                Button { player.start(i) } label: {
+                                Button { player.jump(to: i) } label: {
                                     QueueRow(item: item, showsHandle: false)
                                         .frame(height: Self.rowHeight)
                                         .opacity(0.6)
@@ -55,7 +55,7 @@ struct UpcomingList: View {
                     }
                     LazyVStack(spacing: 0) {
                         ForEach(upcoming, id: \.element.id) { i, item in
-                            Button { player.start(i) } label: {
+                            Button { player.jump(to: i) } label: {
                                 QueueRow(item: item, showsHandle: true).frame(height: Self.rowHeight)
                             }
                             .buttonStyle(.plain)

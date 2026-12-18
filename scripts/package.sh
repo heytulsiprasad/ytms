@@ -148,6 +148,8 @@ if [ "$CONFIG" = debug ]; then
     echo "▸ Naming it $APP_NAME ($BUNDLE_ID)…"
     /usr/libexec/PlistBuddy -c "Set :CFBundleIdentifier $BUNDLE_ID" -c "Set :CFBundleExecutable $APP_NAME" \
         -c "Set :CFBundleName $APP_NAME" -c "Set :CFBundleDisplayName $APP_NAME" "$APP/Contents/Info.plist"
+    # Jam links (ytms://) open the installed ytms, not this one.
+    /usr/libexec/PlistBuddy -c "Delete :CFBundleURLTypes" "$APP/Contents/Info.plist"
     /usr/libexec/PlistBuddy -c "Set :CFBundleIdentifier $BUNDLE_ID.widgets" \
         -c "Set :CFBundleDisplayName $APP_NAME" "$WIDGETS/Contents/Info.plist"
     ENTITLEMENTS="$(mktemp)"

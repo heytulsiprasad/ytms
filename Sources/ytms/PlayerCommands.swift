@@ -10,6 +10,7 @@ extension FocusedValues {
 struct PlayerCommands: Commands {
     let player: Player
     let account: Account
+    let jam: JamSession
     @FocusedValue(\.nowPlaying) private var nowPlaying
     @FocusedValue(\.showsSidebar) private var showsSidebar
     @FocusedValue(\.newPlaylist) private var newPlaylist
@@ -36,6 +37,8 @@ struct PlayerCommands: Commands {
                 newPlaylist?.wrappedValue = .queue(player.queue, source: player.source)
             }
             .disabled(newPlaylist == nil || player.queue.isEmpty || !account.isSignedIn)
+            Divider()
+            JamMenuItems(jam: jam, player: player)
         }
         CommandGroup(replacing: .sidebar) {
             Button(showsSidebar?.wrappedValue == false ? "Show Sidebar" : "Hide Sidebar") {

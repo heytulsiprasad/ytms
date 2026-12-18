@@ -5,7 +5,8 @@ extension Player {
     /// two), so while a deck plays over AirPlay, songs change with a cut: a fade would silence one
     /// of its two songs. The saved settings are left as they are.
     var fadeSettings: CrossfadeSettings {
-        guard decks.contains(where: \.isExternalPlaybackActive) else { return settings }
+        // In a Jam too: each Mac's fade would put it seconds off the room.
+        guard jam != nil || decks.contains(where: \.isExternalPlaybackActive) else { return settings }
         var settings = settings
         settings.enabled = false
         return settings

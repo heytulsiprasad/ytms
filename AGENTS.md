@@ -72,6 +72,10 @@ swift run ytms              # launch the app unbundled (no Dock identity; its ti
   SwiftLint `--strict`, so a warning fails `swift build` here and CI's build, test and lint jobs. Fix it where it
   shows up, before committing. Silence one only where the fix is worse, with a comment saying why (Player.swift's
   `file_length`: splitting it would undo the queue's `private(set)`).
+- **Jam** (`Sources/ytms/Jam/`, `relay/`): friends' Macs play one queue, anyone in control. While `Player.jam` is
+  set, the public commands send a `JamOp` to the room instead of playing, and `applyJam` plays what the room says;
+  Crossfade, Repeat, Shuffle and speed are off, and only the host's Autoplay tops up. The relay is a self-contained
+  Cloudflare Worker (`relay/README.md`), found through Info.plist's `YTMSJamRelay`. Debug builds don't claim `ytms://`.
 - **Tests never hit the network.** Parsers run against real responses saved under
   `Tests/YTMKitTests/Fixtures/`; live checks are opt-in (`YTMS_LIVE=1 swift test`).
 

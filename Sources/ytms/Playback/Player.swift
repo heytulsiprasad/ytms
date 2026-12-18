@@ -72,7 +72,22 @@ final class Player {
         }
     }
 
-    var current: QueueItem? { index.map { queue[$0] } }
+    /// Nil, not a crash, in the moment a new queue is in and its index not yet: a live stream let go then
+    /// publishes Now Playing (`isLive`'s didSet) with the old index into the new, maybe shorter, queue.
+    var current: QueueItem? { index.flatMap { queue.indices.contains($0) ? queue[$0] : nil } }
+    /// The Jam this Mac is in: the person's commands go to its room, and what the room says comes back through
+    /// `applyJam`. Crossfade, Repeat, Shuffle and speed are off meanwhile, so every Mac plays alike.
+    @ObservationIgnored weak var jam: (any JamLink)? {
+        didSet { if (jam == nil) != (oldValue == nil) { applySound() } }
+    }
+    /// Applying what the room said, which isn't sent back to it.
+    @ObservationIgnored private var applyingJam = false
+    /// Where a command goes instead of playing here: the Jam's room, unless it's the room's own command.
+    private var sharing: (any JamLink)? { applyingJam ? nil : jam }
+    /// The speed the decks play at: 1× in a Jam, where everyone's playhead must keep the room's time.
+    var speed: Float { jam == nil ? sound.speed : 1 }
+    /// Repeat, which a Jam turns off: one Mac's setting would take everyone back.
+    private var repeatMode: Repeat { jam == nil ? repeats : .off }
     var upNext: QueueItem? { nextIndex().map { queue[$0] } }
 
     @ObservationIgnored private let resolve: Resolver
@@ -149,6 +164,7 @@ extension Player {
               recording played: ShelfItem? = nil) {
         guard items.indices.contains(index) else { return }   // a download may have no songs yet
         if let played { recent.add(played) }
+        if let jam = sharing { return jam.send(.play(items, current: items[index].id, position: seconds)) }
         forgetTopUp()
         self.source = source
         queue = items
@@ -159,11 +175,17 @@ extension Player {
 
     /// Up Next drag-to-reorder. The playing song stays playing wherever it lands.
     func move(fromOffsets source: IndexSet, toOffset destination: Int) {
+        if let jam = sharing {
+            let moved = source.filter(queue.indices.contains).map { queue[$0].id }
+            let before = queue[min(destination, queue.count)...].first { !moved.contains($0.id) }?.id
+            return jam.send(.move(moved, before: before))
+        }
         editQueue { $0.move(fromOffsets: source, toOffset: destination) }
     }
 
     /// Removes songs from the queue; the playing one stays.
     func remove(atOffsets offsets: IndexSet) {
+        if let jam = sharing { return jam.send(.remove(offsets.filter(queue.indices.contains).map { queue[$0].id })) }
         // `index` read in the edit, after a crossfade finishes: mid-fade, the song coming in is the one to keep.
         editQueue { $0.remove(atOffsets: IndexSet(offsets.filter { $0 != index })) }
     }
@@ -180,7 +202,7 @@ extension Player {
     }
 
     private func reshuffle() {
-        guard index != nil else { return }
+        guard index != nil, jam == nil else { return }   // a Jam's order is the room's
         if isShuffled {
             unshuffled = queue
             editQueue { queue in
@@ -196,6 +218,7 @@ extension Player {
 
     func togglePlay() {
         guard let i = index else { return }
+        if let jam = sharing { return jam.send(.playing(!isPlaying)) }
         if needsLoad { return start(i, at: position) }
         if fade != nil { finishFade() }
         isPlaying.toggle()
@@ -205,6 +228,10 @@ extension Player {
     }
 
     func next() {
+        if let jam = sharing {
+            if let n = nextIndex() { jam.send(.jump(queue[n].id, play: false)) }
+            return
+        }
         if fade != nil { return finishFade() }   // a skip mid-fade lands on the incoming song
         if let ready, !needsLoad {
             if let length = skipFade {
@@ -237,6 +264,7 @@ extension Player {
     /// Not in a live stream: it has nothing to seek to.
     func seek(to seconds: Double) {
         guard !isLive else { return }
+        if let jam = sharing { return jam.send(.seek(seconds)) }
         if let fade {   // in the song shown: the one going out, until halfway
             if active == fade.fromDeck { leaveFade() } else { finishFade() }
         }
@@ -259,9 +287,21 @@ extension Player {
     /// A time in a comment: the song from there, playing (as YouTube does), even before anything's loaded.
     func play(at seconds: Double) {
         guard let i = index else { return }
+        if let jam = sharing {
+            jam.send(.seek(seconds))
+            if !isPlaying { jam.send(.playing(true)) }
+            return
+        }
         if needsLoad { return start(i, at: seconds) }
         seek(to: seconds)
         if !isPlaying { togglePlay() }
+    }
+
+    /// A song picked in Up Next (or a widget): it plays, here or, in a Jam, for everyone.
+    func jump(to i: Int) {
+        guard queue.indices.contains(i) else { return }
+        if let jam = sharing { return jam.send(.jump(queue[i].id, play: true)) }
+        start(i)
     }
 
     /// Jumps to a queue index with a straight cut, `seconds` into it, and plays, unless the music's paused and
@@ -335,13 +375,13 @@ extension Player {
         }
         // Smart: the fade ends where the music does, not after a silent outro.
         let musicEnd = settings.start == .smart ? min(duration, musicEnds[n] ?? duration) : duration
-        let left = (musicEnd - position) / Double(sound.speed)   // seconds, at this speed
-        guard fade == nil, repeats != .one, isPlaying, let ready, let i = index, duration > 0 else { return }
+        let left = (musicEnd - position) / Double(speed)   // seconds, at this speed
+        guard fade == nil, repeatMode != .one, isPlaying, let ready, let i = index, duration > 0 else { return }
         let sameAlbum = sameAlbum(i, ready.index)
         // At most half the song coming in, or a short one would be over before it's shown. That, and whether AirPlay
         // rules the fade out (`fadeSettings` asks each deck), only once one could start.
         guard let length = Crossfade.length(reason: .natural, settings: settings, sameAlbum: sameAlbum), left <= length,
-              left <= (self.length(of: decks[ready.deck].currentItem) ?? .infinity) / 2 / Double(sound.speed),
+              left <= (self.length(of: decks[ready.deck].currentItem) ?? .infinity) / 2 / Double(speed),
               Crossfade.length(reason: .natural, settings: fadeSettings, sameAlbum: sameAlbum) != nil
         else { return }
         crossfade(to: ready, length: max(0.1, left), isNatural: true)
@@ -359,9 +399,11 @@ extension Player {
         if let fade, holds(item, on: fade.toDeck) { finishFade() }
         guard holds(item, on: active), fade == nil else { return }
         if seeking[active] > 0, position < duration - 0.1 { return }   // sought back just as it ended: it plays on
+        // Every Mac in a Jam says so; the room moves on at the first, and this one already has.
+        if let jam, let ended = current?.id { jam.send(.advance(from: ended)) }
         if let previous = previousIndex {
             start(previous, staysPaused: true)
-        } else if repeats == .one, !isLive {   // a live stream has no start to go back to
+        } else if repeatMode == .one, !isLive {   // a live stream has no start to go back to
             reported[active] = false   // each time is a play of its own
             seek(to: 0)                // and plays on from there
         } else if let ready {
@@ -556,7 +598,7 @@ extension Player {
     private func nextIndex() -> Int? {
         guard let i = index else { return nil }
         if i + 1 < queue.count { return i + 1 }
-        return repeats == .all && !queue.isEmpty ? 0 : nil
+        return repeatMode == .all && !queue.isEmpty ? 0 : nil
     }
 
     /// Consecutive tracks of one album play gapless instead of crossfading.
@@ -572,7 +614,7 @@ extension Player {
     private func install(deck n: Int) {
         let deck = AVPlayer()
         deck.volume = 0
-        deck.defaultRate = sound.speed   // what play() starts at
+        deck.defaultRate = speed   // what play() starts at
         tickers[n] = deck.addPeriodicTimeObserver(forInterval: CMTime(value: 1, timescale: 10),
                                                   queue: .main) { [weak self, weak deck] time in
             MainActor.assumeIsolated {
@@ -604,8 +646,8 @@ extension Player {
     private func applySound() {
         applyGains()
         for deck in decks {
-            deck.defaultRate = sound.speed
-            if deck.rate != 0 { deck.rate = sound.speed }
+            deck.defaultRate = speed
+            if deck.rate != 0 { deck.rate = speed }
         }
         publishNowPlaying()
     }
@@ -624,6 +666,7 @@ extension Player {
     /// Previous, onto the song before. With Quick fade on, that song loads on the idle deck while this
     /// one plays on, then fades in over 0.8 s; otherwise (or mid-fade) a straight cut.
     private func skipBack(to i: Int) {
+        if let jam = sharing { return jam.send(.jump(queue[i].id, play: false)) }
         guard fade == nil, let length = skipFade else { return start(i, staysPaused: true) }
         generation += 1
         let gen = generation, deck = 1 - active, item = queue[i]
@@ -677,6 +720,7 @@ extension Player {
         if fade != nil { finishFade() }   // the song coming in is the one to keep
         guard let current else { return play(items, from: source, recording: played) }
         if let played { recent.add(played) }
+        if let jam = sharing { return jam.send(.upcoming(items.filter { $0.videoID != current.videoID })) }
         forgetTopUp()
         self.source = source
         editQueue { $0 = [current] + items.filter { $0.videoID != current.videoID } }
@@ -688,8 +732,9 @@ extension Player {
     /// as Autoplay's: the next page of the radio it's on, or else the radio of the last song. A thin page
     /// (a DJ set's radio can start with three songs) brings the next ones too, as YouTube Music's does.
     func topUp() {
-        guard autoplay, repeats != .all, toppingUp == nil, let radio, let i = index, queue.count - i <= 2,
-              let last = queue.last?.videoID else { return }
+        // In a Jam, only whoever started it tops up, or each Mac would add a radio of its own.
+        guard autoplay, jam?.isHost ?? true, repeatMode != .all, toppingUp == nil, let radio, let i = index,
+              queue.count - i <= 2, let last = queue.last?.videoID else { return }
         let from = station.map(RadioFrom.more) ?? .song(last)
         guard from != toppedUpFrom else { return }
         toppedUpFrom = from
@@ -717,6 +762,7 @@ extension Player {
                 }
             }())
             guard !more.isEmpty else { return }
+            if let jam = self.jam { return jam.send(.insert(more, next: false, before: nil)) }
             self.queue.append(contentsOf: more)
             self.publishNowPlaying(queueChanged: true)
             if self.resumeAfterTopUp, let i = self.index {
@@ -731,6 +777,7 @@ extension Player {
     /// Autoplay off: the songs it added and that haven't played go.
     func dropAutoplay() {
         forgetTopUp()
+        guard jam == nil else { return }   // in a Jam they're everyone's songs
         editQueue { queue in
             let now = index ?? -1
             queue = queue.enumerated().filter { !$0.element.isAutoplay || $0.offset <= now }.map(\.element)
@@ -789,22 +836,29 @@ extension Player {
 extension Player {
     /// Clears all upcoming songs after the currently playing one (read after a crossfade finishes, as `remove`).
     func clearUpcoming() {
+        if let jam = sharing { return jam.send(.clear) }
         editQueue { $0.removeSubrange(min((index ?? -1) + 1, $0.count)...) }
     }
 
     /// Inserts a song at `offset`, never before the playing one: a crossfade finishing moves that on a place.
     func insert(_ item: QueueItem, at offset: Int) {
+        if let jam = sharing {
+            let before = queue.indices.contains(offset) ? queue[offset].id : nil
+            return jam.send(.insert([item], next: false, before: before))
+        }
         editQueue { $0.insert(item, at: min(max(offset, (index ?? -1) + 1), $0.count)) }
     }
 
     /// Inserts songs right after the current one.
     func playNext(_ items: [QueueItem]) {
+        if let jam = sharing { return jam.send(.insert(items, next: true, before: nil)) }
         editQueue { $0.insert(contentsOf: items, at: (index ?? -1) + 1) }
         if index == nil { start(0) }
     }
 
     /// Adds songs after the queued ones, ahead of any Autoplay added.
     func addToQueue(_ items: [QueueItem]) {
+        if let jam = sharing { return jam.send(.insert(items, next: false, before: nil)) }
         if fade != nil { finishFade() }
         let after = (index ?? -1) + 1, next = upNext?.id
         let at = queue[after...].firstIndex(where: \.isAutoplay) ?? queue.endIndex
@@ -837,7 +891,8 @@ extension Player {
     /// The next song starts where its music does, unless it carries straight on from this one (an album
     /// played gapless).
     private func skipLeadingSilence(_ stream: ResolvedStream, on deck: Int, index n: Int) {
-        guard settings.start == .smart, let musicEdge, let i = index, let item = decks[deck].currentItem,
+        guard jam == nil, settings.start == .smart, let musicEdge, let i = index,
+              let item = decks[deck].currentItem,
               !(settings.gaplessAlbums && sameAlbum(i, n)) else { return }
         let id = ObjectIdentifier(item)
         edgeTasks[deck].append(Task { [weak self] in
@@ -851,6 +906,53 @@ extension Player {
 
     private func holds(_ item: ObjectIdentifier, on deck: Int) -> Bool {
         decks[deck].currentItem.map(ObjectIdentifier.init) == item
+    }
+}
+
+// MARK: - Jam
+
+extension Player {
+    /// What the Jam's room says is playing: `items` (each with the room's id), on `id`, `expected` seconds in.
+    /// The song already playing here plays on; another one starts. Nothing done here goes back to the room.
+    func applyJam(_ items: [QueueItem], current id: UUID, playing: Bool, at expected: Double) {
+        guard let i = items.firstIndex(where: { $0.id == id }) else { return }
+        applyingJam = true
+        defer { applyingJam = false }
+        if fade != nil { finishFade() }   // one begun before the Jam: Crossfade is off in it
+        source = String(localized: "Jam")
+        let queueChanged = queue.map(\.id) != items.map(\.id)
+        guard !needsLoad, current?.id == id else {
+            forgetTopUp()
+            queue = items
+            unshuffled = items
+            isPaused = !playing
+            return start(i, at: expected, staysPaused: true)
+        }
+        queue = items
+        unshuffled = items
+        index = i
+        if queueChanged {
+            publishNowPlaying(queueChanged: true)
+            prepareNext()   // what's next may be another song, or the same one at another place
+        }
+        if playing != isPlaying {
+            isPlaying = playing
+            isPaused = !playing
+            if playing { decks[active].play() } else { decks[active].pause() }
+            publishNowPlaying()
+        }
+        if !isLive, abs(position - expected) > 1 { seek(to: expected) }
+    }
+
+    /// Ahead of or behind the room by more than `tolerance` while it's heard (a stream that took a moment to load):
+    /// back in line, here only.
+    func alignJam(to expected: Double, tolerance: Double = 0.75) {
+        guard jam != nil, isPlaying, !isLive, !needsLoad, fade == nil, seeking[active] == 0, decks[active].rate > 0,
+              abs(position - expected) > tolerance else { return }
+        applyingJam = true
+        defer { applyingJam = false }
+        devLog(String(format: "jam: %+.2fs from the room, seeking", position - expected))
+        seek(to: expected)
     }
 }
 
