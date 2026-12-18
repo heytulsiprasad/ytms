@@ -40,6 +40,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         return false
     }
 
+    /// A Jam link (`ytms://jam/CODE`, or the relay's `/j/CODE` page) opened ytms: join it, now or once it's ready.
+    func application(_ application: NSApplication, open urls: [URL]) {
+        guard let code = urls.lazy.compactMap(JamSession.code(in:)).first else { return }
+        if let jam = JamSession.shared, openWindow != nil { jam.join(code) } else { JamSession.pendingCode = code }
+    }
+
     func applicationDockMenu(_ sender: NSApplication) -> NSMenu? {
         guard let player else { return nil }
         let menu = NSMenu()

@@ -2,7 +2,8 @@ import Foundation
 
 /// One song in the play queue: just enough to show it and to resolve its stream.
 struct QueueItem: Identifiable, Hashable, Sendable, Codable {
-    let id = UUID()
+    /// New each launch; in a Jam, the room's id for the song, the same on every Mac.
+    var id = UUID()
     var videoID: String
     var title: String
     var artist: String

@@ -35,6 +35,6 @@ struct MenuBarUpNext: View {
     }
 
     private func play(_ item: QueueItem) {
-        if let index = player.queue.firstIndex(where: { $0.id == item.id }) { player.start(index) }
+        if let index = player.queue.firstIndex(where: { $0.id == item.id }) { player.jump(to: index) }
     }
 }

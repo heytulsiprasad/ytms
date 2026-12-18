@@ -1,0 +1,12 @@
+{
+  "$schema": "./node_modules/wrangler/config-schema.json",
+  "name": "ytms-jam",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-12-01",
+  // One Durable Object per Jam: it holds the room's queue and clock and passes commands to everyone in it.
+  // SQLite-backed, so it runs on the Workers free plan.
+  "durable_objects": { "bindings": [{ "name": "ROOMS", "class_name": "Room" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Room"] }],
+  // What an invite page tells someone without ytms to run.
+  "vars": { "INSTALL_COMMAND": "curl -fsSL https://ytms.kasvith.me/install.sh | sh" }
+}

@@ -203,6 +203,10 @@ extension DevHarness {
             "action": ["type": "string", "enum": ["toggle", "next", "previous", "seek", "volume"]],
             "seconds": ["type": "number"], "level": ["type": "number"],
         ], required: ["action"]),
+        tool("jam", "The Jam: start one from what's playing, join one by code, leave, or just its state "
+             + "(status, code, listeners, host).", [
+            "action": ["type": "string", "enum": ["start", "join", "leave", "state"]], "code": ["type": "string"],
+        ], required: ["action"]),
         tool("raw", "A browse response as YouTube Music sends it, signed in as the app is: a page (browseID, params) "
              + "or a continuation; or another InnerTube endpoint's, empty body (endpoint: account/accounts_list). "
              + "Account names and handles come back as \"Account Name\"/\"@account\".", [
@@ -254,6 +258,7 @@ extension DevHarness {
         case "play": return try await play(arguments)
         case "ui": return ui(arguments)
         case "control": return try control(arguments)
+        case "jam": return try jam(arguments)
         case "raw": return try await raw(arguments)
         default: throw DevError("no tool \(name)")
         }
@@ -333,6 +338,19 @@ extension DevHarness {
         default: throw DevError("unknown action")
         }
         return state()["player"] ?? [:]
+    }
+
+    private func jam(_ arguments: [String: Any]) throws -> Any {
+        guard let jam = JamSession.shared else { throw DevError("no Jam") }
+        switch arguments["action"] as? String {
+        case "start": jam.start()
+        case "join": jam.join(arguments["code"] as? String ?? "")
+        case "leave": jam.leave()
+        case "state": break
+        default: throw DevError("unknown action")
+        }
+        return ["status": String(describing: jam.status), "code": jam.code ?? "", "peers": jam.peers,
+                "host": jam.isHost, "relay": jam.relay?.absoluteString ?? ""]
     }
 
     private func raw(_ arguments: [String: Any]) async throws -> Any {
