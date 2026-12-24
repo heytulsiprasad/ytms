@@ -4,8 +4,8 @@
   <p><strong>A native YouTube Music app for macOS, in pure Swift.</strong></p>
 
 [![CI](https://github.com/kasvith/ytms/actions/workflows/ci.yml/badge.svg)](https://github.com/kasvith/ytms/actions/workflows/ci.yml)
-[![GitHub Release](https://img.shields.io/github/v/release/kasvith/ytms)](https://github.com/kasvith/ytms/releases/latest)
-[![GitHub Downloads](https://img.shields.io/github/downloads/kasvith/ytms/total)](https://github.com/kasvith/ytms/releases)
+[![GitHub Release](https://img.shields.io/github/v/release/heytulsiprasad/ytms)](https://github.com/heytulsiprasad/ytms/releases/latest)
+[![GitHub Downloads](https://img.shields.io/github/downloads/heytulsiprasad/ytms/total)](https://github.com/heytulsiprasad/ytms/releases)
 [![License: MIT](https://img.shields.io/github/license/kasvith/ytms)](LICENSE)
 
 <a href="https://buymeacoffee.com/kasvith"><img src="https://cdn.buymeacoffee.com/buttons/v2/default-yellow.png" height="40" alt="Buy me a coffee"></a>
@@ -34,6 +34,12 @@ Electron and no web view for the interface.
   same moment, and Home starts with **Recently played**, kept for each account.
 - **Search as you type** (**⌘F**): your recent searches, YouTube Music's suggestions and the top
   artists, albums and songs, right under the search field.
+- **Jam** (**⌘J**): listen with friends. Everyone's Mac plays the same song at the same moment, from one queue
+  anyone can add to. Its **chat** has what you say to each other between the songs as they played: who added each, who
+  skipped it and what everyone made of it. Friends without ytms scan a code with their phone and are in, no app needed:
+  they look around YouTube Music, open a playlist of their own from its link, add songs, skip, sing along to the lyrics,
+  chat and react. Pick whose speakers play, from any Mac or phone: every Mac's at once, one friend's, or the phones' too,
+  each as loud as you like. Your own queue waits until you leave.
 - **Offline downloads** of songs, albums and playlists.
 - **Liquid Glass**, with a switch to turn it off, and three player styles: toolbar, floating bar or
   sidebar card.
@@ -55,25 +61,54 @@ on macOS 15 the glass is a frosted material.
 
 ## Install
 
-Paste this in Terminal:
+This is [kasvith/ytms](https://github.com/kasvith/ytms) with Jam added. The installer at ytms.kasvith.me installs the
+original, which has no Jam: use this one instead.
 
-```sh
-curl -fsSL https://ytms.kasvith.me/install.sh | sh
-```
+**A friend sent you a Jam?** On a phone there's nothing to install: open the link and type your name. On a Mac, install
+the latest release, then open the link again and click **Open in ytms** (or press **⌘J** in ytms and paste the link). You
+don't need an account to listen, search and add songs; signing in with Google adds your own library, likes and History.
 
-It installs ytms to `/Applications` (or `~/Applications` on a non-admin account), checks the download
-against its SHA-256, and opens it. Run it again any time to update, though ytms also updates itself.
+### The latest release
+
+1. If ytms is open, quit it (**⌘Q**): the installer would close it before it has saved your queue.
+2. Open Terminal (**⌘Space**, type `Terminal`, **Return**), paste this and press **Return**:
+
+   ```sh
+   curl -fsSL https://raw.githubusercontent.com/heytulsiprasad/ytms/main/site/public/install.sh | sh
+   ```
+
+3. It says `Installed ytms`, and ytms opens. From then on it updates itself.
+
+It installs ytms to `/Applications` (or `~/Applications` on a non-admin account), and checks the download
+against its SHA-256 first. Run the same line again any time to update by hand.
 ytms isn't notarized, and macOS adds a quarantine flag to apps downloaded in a browser, which makes
 Gatekeeper block the first launch; `curl` doesn't add that flag, so this just works. The script is
 short and readable: [`site/public/install.sh`](site/public/install.sh).
 
 **Or download it by hand:** get the `.dmg` for your Mac (`apple-silicon` or `intel`) from the
-[latest release](https://github.com/kasvith/ytms/releases/latest), move **`ytms.app`** to
+[latest release](https://github.com/heytulsiprasad/ytms/releases/latest), move **`ytms.app`** to
 `/Applications`, then clear the quarantine flag once:
 
 ```sh
 xattr -c /Applications/ytms.app
 ```
+
+### For agents
+
+When someone asks you to install ytms on their Mac:
+
+1. **Quit ytms the ordinary way** if it's open, which saves its queue. It may be playing, so say that it will stop. If it
+   won't quit, ask; don't kill it.
+
+   ```sh
+   pgrep -f '^/Applications/ytms.app/Contents/MacOS/ytms$' &&
+     osascript -e 'tell application id "com.kasvith.ytms" to quit'
+   ```
+
+2. **Run the `curl` line above** and see that it says `Installed ytms`, with the version.
+
+Never change `~/Library/Application Support/ytms` (the person's library and downloads) or the Keychain, and leave any
+password or permission prompt to them.
 
 ## Keyboard shortcuts
 
@@ -85,6 +120,8 @@ xattr -c /Applications/ytms.app
 | **⌘[** / **⌘]** | Back / forward |
 | **⇧⌘N** | Now Playing |
 | **⌥⌘M** | Mini player |
+| **⌘J** | Jam: start or join one, or see who's here |
+| **⌃⌘1** … **⌃⌘6** | React in a Jam: ❤️ 🔥 😂 👏 🎉 😮 |
 | **⌃⌘F** | Full screen |
 | **⌘0** | Bring back the main window |
 
@@ -95,13 +132,17 @@ For a bug, [open an issue](https://github.com/kasvith/ytms/issues/new/choose) wi
 
 ## Build from source
 
+The source in this repository is v0.0.27's: the latest release is newer than it.
+
 ytms is a Swift package, no `.xcodeproj` needed. It builds with Xcode 26 or later (Swift 6.2).
 
 ```sh
 swift build && swift test
-swift run ytms                 # launch unbundled (dev)
-./scripts/package.sh --open    # assemble and open dist/ytms.app
+swift run ytms
+./scripts/package.sh --open
 ```
+
+`swift run` launches it unbundled, for development; `package.sh --open` assembles `dist/ytms.app` and opens it.
 
 See [`AGENTS.md`](AGENTS.md) for the layout, [`DESIGN.md`](DESIGN.md) for how the app should look and behave, and
 [`PLAN.md`](PLAN.md) for the roadmap.
